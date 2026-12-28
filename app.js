@@ -4,8 +4,7 @@
 const STORAGE_KEYS = {
   STATE: 'daily_checkin_state_v1',
   SYNC: 'daily_checkin_sync_v1',
-  THEME: 'daily_checkin_theme_v1',
-  UI_STYLE: 'daily_checkin_ui_style_v1'
+  THEME: 'daily_checkin_theme_v1'
 };
 
 const DEFAULT_SYNC_CONFIG = {
@@ -897,7 +896,7 @@ function showToast(msg) {
 
 // ---------- Sheet Navigation ----------
 
-const SHEETS = ['daySheet', 'habitSheet', 'settingsSheet', 'shortcutsSheet'];
+const SHEETS = ['daySheet', 'habitSheet', 'settingsSheet'];
 
 function openSheet(id) {
   closeAllSheets();
@@ -1044,243 +1043,18 @@ function openSettingsSheet() {
   openSheet('settingsSheet');
 }
 
-// ---------- Shortcuts & Scriptable Helper Sheet ----------
-
-function buildScriptableCode(habit, includeToken) {
-  const owner = syncConfig.owner || DEFAULT_SYNC_CONFIG.owner;
-  const repo = syncConfig.repo || DEFAULT_SYNC_CONFIG.repo;
-  const tokenVal = includeToken && syncConfig.token ? syncConfig.token : '在这里填入你的_GitHub_Token';
-  const pwaUrl = window.location.origin + window.location.pathname;
-
-  return [
-    '// 每日打卡 · Scriptable iPhone 桌面小组件 (支持小号 / 中号)',
-    '// 复制到 iOS Scriptable App 运行即可在桌面显示连续天数与热力图',
-    `const GITHUB_TOKEN = ${JSON.stringify(tokenVal)};`,
-    `const OWNER = ${JSON.stringify(owner)};`,
-    `const REPO = ${JSON.stringify(repo)};`,
-    `const HABIT_ID = ${JSON.stringify(habit.id)};`,
-    `const HABIT_NAME = ${JSON.stringify(habit.name)};`,
-    `const HABIT_EMOJI = ${JSON.stringify(habit.emoji)};`,
-    `const ACCENT_HEX = ${JSON.stringify(habit.color)};`,
-    '// 点击小组件时的动作：默认打开 PWA；如想点击直接触发快捷指令，可改成:',
-    '// "shortcuts://run-shortcut?name=" + encodeURIComponent("每日打卡")',
-    `const TAP_URL = ${JSON.stringify(pwaUrl)};`,
-    '',
-    'function formatYMD(y, m, d) {',
-    '  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;',
-    '}',
-    'function todayKey() {',
-    '  const d = new Date();',
-    '  return formatYMD(d.getFullYear(), d.getMonth() + 1, d.getDate());',
-    '}',
-    'function addDays(key, delta) {',
-    '  const [y, m, d] = key.split("-").map(Number);',
-    '  const u = new Date(Date.UTC(y, m - 1, d + delta));',
-    '  return formatYMD(u.getUTCFullYear(), u.getUTCMonth() + 1, u.getUTCDate());',
-    '}',
-    'function getMondayIndex(key) {',
-    '  const [y, m, d] = key.split("-").map(Number);',
-    '  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;',
-    '}',
-    '',
-    'async function fetchDates() {',
-    '  const fm = FileManager.local();',
-    '  const cachePath = fm.joinPath(fm.documentsDirectory(), `checkin_cache_${HABIT_ID}.json`);',
-    '  try {',
-    '    const headers = {',
-    '      Authorization: `Bearer ${GITHUB_TOKEN}`,',
-    '      Accept: "application/vnd.github+json",',
-    '      "X-GitHub-Api-Version": "2022-11-28"',
-    '    };',
-    '    const refReq = new Request(`https://api.github.com/repos/${OWNER}/${REPO}/git/ref/heads/main?t=${Date.now()}`);',
-    '    refReq.headers = headers;',
-    '    const refJson = await refReq.loadJSON();',
-    '    const sha = refJson.object.sha;',
-    '    const treeReq = new Request(`https://api.github.com/repos/${OWNER}/${REPO}/git/trees/${sha}?recursive=1`);',
-    '    treeReq.headers = headers;',
-    '    const treeJson = await treeReq.loadJSON();',
-    '    const prefix = `logs/${HABIT_ID}/`;',
-    '    const dates = (treeJson.tree || [])',
-    '      .filter((x) => x.type === "blob" && x.path.startsWith(prefix) && x.path.endsWith(".json"))',
-    '      .map((x) => x.path.slice(prefix.length, -5))',
-    '      .sort();',
-    '    fm.writeString(cachePath, JSON.stringify({ dates }));',
-    '    return { dates, offline: false };',
-    '  } catch (e) {',
-    '    if (fm.fileExists(cachePath)) {',
-    '      const cached = JSON.parse(fm.readString(cachePath));',
-    '      return { dates: cached.dates || [], offline: true };',
-    '    }',
-    '    return { dates: [], offline: true, error: String(e) };',
-    '  }',
-    '}',
-    '',
-    'function calcStreak(dateSet, today) {',
-    '  let s = 0;',
-    '  let cur = dateSet.has(today) ? today : addDays(today, -1);',
-    '  while (dateSet.has(cur)) { s++; cur = addDays(cur, -1); }',
-    '  return s;',
-    '}',
-    '',
-    'const { dates } = await fetchDates();',
-    'const today = todayKey();',
-    'const dateSet = new Set(dates);',
-    'const doneToday = dateSet.has(today);',
-    'const streak = calcStreak(dateSet, today);',
-    '',
-    'const bg = Color.dynamic(new Color("#FFFFFF"), new Color("#171920"));',
-    'const textMain = Color.dynamic(new Color("#111827"), new Color("#F9FAFB"));',
-    'const textSub = Color.dynamic(new Color("#6B7280"), new Color("#9CA3AF"));',
-    'const emptyCell = Color.dynamic(new Color("#E5E7EB"), new Color("#262A36"));',
-    'const accent = new Color(ACCENT_HEX);',
-    '',
-    'const w = new ListWidget();',
-    'w.backgroundColor = bg;',
-    'w.setPadding(14, 14, 14, 14);',
-    'w.url = TAP_URL;',
-    '',
-    'const isMedium = config.widgetFamily === "medium" || config.widgetFamily === "large";',
-    'if (!isMedium) {',
-    '  const top = w.addStack();',
-    '  top.centerAlignContent();',
-    '  const title = top.addText(`${HABIT_EMOJI} ${HABIT_NAME}`);',
-    '  title.font = Font.boldSystemFont(13);',
-    '  title.textColor = textMain;',
-    '  title.lineLimit = 1;',
-    '  w.addSpacer(8);',
-    '  const badge = w.addText(doneToday ? "✅ 今日已完成" : "○ 今日待打卡");',
-    '  badge.font = Font.semiboldSystemFont(11.5);',
-    '  badge.textColor = doneToday ? accent : textSub;',
-    '  w.addSpacer();',
-    '  const numRow = w.addStack();',
-    '  numRow.bottomAlignContent();',
-    '  const num = numRow.addText(String(streak));',
-    '  num.font = Font.heavySystemFont(34);',
-    '  num.textColor = textMain;',
-    '  numRow.addSpacer(4);',
-    '  const unit = numRow.addText("天连续");',
-    '  unit.font = Font.mediumSystemFont(12);',
-    '  unit.textColor = textSub;',
-    '  w.addSpacer(8);',
-    '  const dots = w.addStack();',
-    '  dots.spacing = 6;',
-    '  for (let i = 6; i >= 0; i--) {',
-    '    const k = addDays(today, -i);',
-    '    const dot = dots.addStack();',
-    '    dot.size = new Size(12, 12);',
-    '    dot.cornerRadius = 4;',
-    '    dot.backgroundColor = dateSet.has(k) ? accent : emptyCell;',
-    '  }',
-    '} else {',
-    '  const row = w.addStack();',
-    '  row.layoutHorizontally();',
-    '  row.centerAlignContent();',
-    '  const left = row.addStack();',
-    '  left.layoutVertically();',
-    '  const title = left.addText(`${HABIT_EMOJI} ${HABIT_NAME}`);',
-    '  title.font = Font.boldSystemFont(14);',
-    '  title.textColor = textMain;',
-    '  title.lineLimit = 1;',
-    '  left.addSpacer(6);',
-    '  const status = left.addText(doneToday ? "✅ 今日已完成" : "○ 今日待打卡");',
-    '  status.font = Font.semiboldSystemFont(12);',
-    '  status.textColor = doneToday ? accent : textSub;',
-    '  left.addSpacer(10);',
-    '  const numRow = left.addStack();',
-    '  numRow.bottomAlignContent();',
-    '  const num = numRow.addText(String(streak));',
-    '  num.font = Font.heavySystemFont(32);',
-    '  num.textColor = textMain;',
-    '  numRow.addSpacer(4);',
-    '  const unit = numRow.addText("天连续");',
-    '  unit.font = Font.mediumSystemFont(12);',
-    '  unit.textColor = textSub;',
-    '  left.addSpacer(4);',
-    '  const totalTxt = left.addText(`累计 ${dates.length} 次`);',
-    '  totalTxt.font = Font.mediumSystemFont(11);',
-    '  totalTxt.textColor = textSub;',
-    '',
-    '  row.addSpacer();',
-    '',
-    '  // 10-week GitHub-style heatmap',
-    '  const weeks = 10;',
-    '  const endSun = addDays(today, 6 - getMondayIndex(today));',
-    '  const start = addDays(endSun, -(weeks * 7 - 1));',
-    '  const grid = row.addStack();',
-    '  grid.layoutHorizontally();',
-    '  grid.spacing = 4;',
-    '  for (let c = 0; c < weeks; c++) {',
-    '    const col = grid.addStack();',
-    '    col.layoutVertically();',
-    '    col.spacing = 4;',
-    '    for (let r = 0; r < 7; r++) {',
-    '      const k = addDays(start, c * 7 + r);',
-    '      const cell = col.addStack();',
-    '      cell.size = new Size(12, 12);',
-    '      cell.cornerRadius = 3;',
-    '      if (k > today) cell.backgroundColor = new Color("#000000", 0);',
-    '      else cell.backgroundColor = dateSet.has(k) ? accent : emptyCell;',
-    '    }',
-    '  }',
-    '}',
-    '',
-    'if (config.runsInWidget) Script.setWidget(w);',
-    'else await w.presentMedium();',
-    'Script.complete();'
-  ].join('\n');
-}
-
-function openShortcutsSheet() {
-  const habit = getActiveHabit();
-  const owner = syncConfig.owner || DEFAULT_SYNC_CONFIG.owner;
-  const repo = syncConfig.repo || DEFAULT_SYNC_CONFIG.repo;
-
-  $('shortcutsHabitSub').textContent = `当前习惯：${habit.emoji} ${habit.name}（ID: ${habit.id}）`;
-  $('shortcutUrlPreview').textContent = `https://api.github.com/repos/${owner}/${repo}/contents/logs/${habit.id}/`;
-  $('chkIncludeToken').checked = false;
-  $('scriptablePreview').textContent = buildScriptableCode(habit, false);
-  openSheet('shortcutsSheet');
-}
-
-async function copyText(text, successMsg) {
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast(successMsg);
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    ta.remove();
-    showToast(successMsg);
-  }
-}
-
-// ---------- Theme & UI Style Management ----------
+// ---------- Theme Management ----------
 
 function initTheme() {
   const saved = localStorage.getItem(STORAGE_KEYS.THEME);
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = saved || (prefersDark ? 'dark' : 'light');
   applyTheme(theme, false);
-
-  const urlUi = new URLSearchParams(window.location.search).get('ui');
-  const savedStyle = localStorage.getItem(STORAGE_KEYS.UI_STYLE);
-  const style = (urlUi === 'classic' || urlUi === 'glass')
-    ? urlUi
-    : (savedStyle === 'classic' || savedStyle === 'glass' ? savedStyle : 'glass');
-  applyUiStyle(style, false);
 }
 
 function updateStatusBarColor() {
   const theme = document.documentElement.getAttribute('data-theme') || 'light';
-  const ui = document.documentElement.getAttribute('data-ui') || 'glass';
-  const color = ui === 'glass'
-    ? (theme === 'dark' ? '#05070E' : '#EBF0F7')
-    : (theme === 'dark' ? '#0B0C10' : '#F2F2F7');
+  const color = theme === 'dark' ? '#0B0C10' : '#F2F2F7';
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
     m.setAttribute('content', color);
   });
@@ -1289,15 +1063,6 @@ function updateStatusBarColor() {
 function applyTheme(theme, persist = true) {
   document.documentElement.setAttribute('data-theme', theme);
   if (persist) localStorage.setItem(STORAGE_KEYS.THEME, theme);
-  updateStatusBarColor();
-}
-
-function applyUiStyle(style, persist = true) {
-  const normalized = style === 'classic' ? 'classic' : 'glass';
-  document.documentElement.setAttribute('data-ui', normalized);
-  $('optStyleGlass').classList.toggle('active', normalized === 'glass');
-  $('optStyleClassic').classList.toggle('active', normalized === 'classic');
-  if (persist) localStorage.setItem(STORAGE_KEYS.UI_STYLE, normalized);
   updateStatusBarColor();
 }
 
@@ -1335,7 +1100,6 @@ function bindEvents() {
   // Top bar buttons
   $('syncStatusPill').addEventListener('click', openSettingsSheet);
   $('btnSettings').addEventListener('click', openSettingsSheet);
-  $('btnShortcuts').addEventListener('click', openShortcutsSheet);
   $('btnRefresh').addEventListener('click', () => {
     if (!isCloudConfigured()) {
       openSettingsSheet();
@@ -1347,21 +1111,6 @@ function bindEvents() {
   $('btnTheme').addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme') || 'light';
     applyTheme(current === 'dark' ? 'light' : 'dark', true);
-  });
-
-  $('btnUiStyle').addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-ui') || 'glass';
-    const next = current === 'glass' ? 'classic' : 'glass';
-    applyUiStyle(next, true);
-    showToast(next === 'glass' ? '🫧 已切换为 Apple Liquid Glass' : '⬜ 已切换为经典原版');
-  });
-
-  document.querySelectorAll('[data-ui-choice]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const choice = btn.dataset.uiChoice;
-      applyUiStyle(choice, true);
-      showToast(choice === 'glass' ? '🫧 已切换为 Apple Liquid Glass' : '⬜ 已切换为经典原版');
-    });
   });
 
   // Habit create / edit
@@ -1551,33 +1300,6 @@ function bindEvents() {
     } finally {
       e.target.value = '';
     }
-  });
-
-  // Shortcuts Sheet tabs & copy
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach((p) => { p.hidden = true; p.classList.remove('active'); });
-      btn.classList.add('active');
-      const panel = $(btn.dataset.tab);
-      panel.hidden = false;
-      panel.classList.add('active');
-    });
-  });
-
-  $('btnCopyShortcutUrl').addEventListener('click', () => {
-    copyText($('shortcutUrlPreview').textContent, '已复制 URL 前缀');
-  });
-
-  $('chkIncludeToken').addEventListener('change', (e) => {
-    const habit = getActiveHabit();
-    $('scriptablePreview').textContent = buildScriptableCode(habit, e.target.checked);
-  });
-
-  $('btnCopyScriptable').addEventListener('click', () => {
-    const habit = getActiveHabit();
-    const code = buildScriptableCode(habit, $('chkIncludeToken').checked);
-    copyText(code, '已复制 Scriptable 小组件代码');
   });
 
   // Sheet close handlers
