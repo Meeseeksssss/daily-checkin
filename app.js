@@ -1288,8 +1288,6 @@ function updateStatusBarColor() {
 
 function applyTheme(theme, persist = true) {
   document.documentElement.setAttribute('data-theme', theme);
-  $('iconSun').style.display = theme === 'dark' ? 'none' : 'block';
-  $('iconMoon').style.display = theme === 'dark' ? 'block' : 'none';
   if (persist) localStorage.setItem(STORAGE_KEYS.THEME, theme);
   updateStatusBarColor();
 }

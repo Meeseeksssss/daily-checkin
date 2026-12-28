@@ -41,6 +41,11 @@
   display: none !important;
 }
 
+:root[data-theme="dark"] #iconSun,
+:root:not([data-theme="dark"]) #iconMoon {
+  display: none;
+}
+
 html, body {
   margin: 0;
   padding: 0;
