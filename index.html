@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>每日打卡</title>
+  <meta name="description" content="极简每日习惯打卡，支持 GitHub 云同步与 iPhone 快捷指令一键打卡">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B0C10" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="每日打卡">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-title-row">
+          <h1 class="app-title">每日打卡</h1>
+          <button id="syncStatusPill" class="sync-pill" type="button" title="云同步状态">
+            <span class="sync-dot"></span>
+            <span id="syncStatusText">本地模式</span>
+          </button>
+        </div>
+        <p id="todaySubtitle" class="today-subtitle"></p>
+      </div>
+      <div class="top-actions">
+        <button id="btnRefresh" class="icon-btn" type="button" aria-label="刷新同步" title="立即同步">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+        </button>
+        <button id="btnShortcuts" class="icon-btn" type="button" aria-label="快捷指令与小组件" title="快捷指令 & 小组件">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </button>
+        <button id="btnTheme" class="icon-btn" type="button" aria-label="切换主题" title="切换浅色/深色主题">
+          <svg id="iconSun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="iconMoon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <button id="btnSettings" class="icon-btn" type="button" aria-label="云同步设置" title="云同步与数据">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Habit Selector Strip -->
+    <nav class="habit-strip" aria-label="习惯列表">
+      <div id="habitPills" class="habit-pills"></div>
+      <button id="btnAddHabit" class="habit-pill habit-pill-add" type="button">+ 新习惯</button>
+    </nav>
+
+    <main class="main-content">
+      <!-- Hero Check-in Card -->
+      <section class="card hero-card" aria-label="今日打卡">
+        <div class="hero-header">
+          <div class="hero-habit-info">
+            <span id="heroEmoji" class="hero-emoji">✨</span>
+            <div>
+              <h2 id="heroHabitName" class="hero-habit-name">每日打卡</h2>
+              <p id="heroHint" class="hero-hint">轻点下方按钮完成今日打卡</p>
+            </div>
+          </div>
+          <button id="btnEditHabit" class="text-btn" type="button">编辑</button>
+        </div>
+
+        <div class="checkin-stage">
+          <button id="checkinBtn" class="checkin-btn" type="button" aria-pressed="false">
+            <span class="checkin-ring-glow"></span>
+            <svg class="checkin-ring-svg" viewBox="0 0 180 180" aria-hidden="true">
+              <circle class="ring-track" cx="90" cy="90" r="80"/>
+              <circle class="ring-progress" cx="90" cy="90" r="80"/>
+            </svg>
+            <div class="checkin-inner">
+              <svg class="check-icon" viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="11 25 20 34 37 15"/>
+              </svg>
+              <span id="checkinBtnLabel" class="checkin-label">点我打卡</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="hero-footer">
+          <div id="heroStreakBanner" class="streak-banner">准备开启今天的坚持</div>
+          <div id="heroCheckedActions" class="hero-checked-actions" hidden>
+            <button id="btnTodayNote" class="chip-btn" type="button">📝 写一句今日备注</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stats Grid -->
+      <section class="stats-grid" aria-label="打卡统计">
+        <div class="card stat-card">
+          <span class="stat-label">当前连续</span>
+          <div class="stat-value-row">
+            <strong id="statCurrentStreak" class="stat-value">0</strong>
+            <span class="stat-unit">天</span>
+          </div>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">最长连续</span>
+          <div class="stat-value-row">
+            <strong id="statBestStreak" class="stat-value">0</strong>
+            <span class="stat-unit">天</span>
+          </div>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">本月完成</span>
+          <div class="stat-value-row">
+            <strong id="statMonthRate" class="stat-value">0%</strong>
+            <span id="statMonthCount" class="stat-unit">0天</span>
+          </div>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">累计打卡</span>
+          <div class="stat-value-row">
+            <strong id="statTotal" class="stat-value">0</strong>
+            <span class="stat-unit">次</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contribution Heatmap -->
+      <section class="card section-card" aria-label="打卡热力图">
+        <div class="section-header">
+          <h3 class="section-title">最近 16 周热力图</h3>
+          <div class="heatmap-legend">
+            <span>未打</span>
+            <span class="legend-box"></span>
+            <span class="legend-box active"></span>
+            <span>已打卡</span>
+          </div>
+        </div>
+        <div class="heatmap-scroll">
+          <div class="heatmap-wrap">
+            <div class="heatmap-weekdays" aria-hidden="true">
+              <span>一</span>
+              <span></span>
+              <span>三</span>
+              <span></span>
+              <span>五</span>
+              <span></span>
+              <span>日</span>
+            </div>
+            <div class="heatmap-body">
+              <div id="heatmapMonths" class="heatmap-months" aria-hidden="true"></div>
+              <div id="heatmapGrid" class="heatmap-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Monthly Calendar -->
+      <section class="card section-card" aria-label="月度日历">
+        <div class="section-header">
+          <div class="cal-nav">
+            <button id="btnPrevMonth" class="cal-arrow" type="button" aria-label="上个月">‹</button>
+            <h3 id="calMonthTitle" class="section-title">2026年12月</h3>
+            <button id="btnNextMonth" class="cal-arrow" type="button" aria-label="下个月">›</button>
+          </div>
+          <button id="btnJumpToday" class="text-btn" type="button" hidden>回今天</button>
+        </div>
+        <p class="section-subhint">点任意日期可补卡、取消或添加备注</p>
+        <div class="cal-weekdays" aria-hidden="true">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div id="calendarGrid" class="calendar-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Sheet Backdrop -->
+  <div id="sheetBackdrop" class="sheet-backdrop" hidden></div>
+
+  <!-- Day Detail / Backfill / Note Sheet -->
+  <section id="daySheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="daySheetTitle" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h3 id="daySheetTitle" class="sheet-title">2026年12月28日</h3>
+        <p id="daySheetSub" class="sheet-sub">每日打卡</p>
+      </div>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="day-status-row">
+        <span id="dayStatusBadge" class="status-badge">未打卡</span>
+        <button id="btnToggleDayCheck" class="primary-btn compact-btn" type="button">补打这一天</button>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="dayNoteInput">今日备注（可选）</label>
+        <textarea id="dayNoteInput" class="text-input textarea-input" rows="3" placeholder="记录一点小感想，比如完成了什么、状态如何…"></textarea>
+      </div>
+      <div class="sheet-actions">
+        <button id="btnSaveDayNote" class="primary-btn full-btn" type="button">保存备注并打卡</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Habit Editor Sheet -->
+  <section id="habitSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="habitSheetTitle" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h3 id="habitSheetTitle" class="sheet-title">新建习惯</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field-group">
+        <label class="field-label" for="habitNameInput">习惯名称</label>
+        <input id="habitNameInput" class="text-input" type="text" maxlength="20" placeholder="例如：背单词、健身30分钟、早睡">
+      </div>
+      <div class="field-group">
+        <label class="field-label">选择图标</label>
+        <div id="emojiPicker" class="emoji-picker"></div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">主题色</label>
+        <div id="colorPicker" class="color-picker"></div>
+      </div>
+      <div id="habitIdHintRow" class="field-hint" hidden>
+        快捷指令路径标识：<code id="habitIdDisplay"></code>
+      </div>
+      <div class="sheet-actions stack">
+        <button id="btnSaveHabit" class="primary-btn full-btn" type="button">保存</button>
+        <button id="btnDeleteHabit" class="danger-btn full-btn" type="button" hidden>删除这个习惯</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cloud Sync & Settings Sheet -->
+  <section id="settingsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h3 id="settingsSheetTitle" class="sheet-title">GitHub 云同步</h3>
+        <p class="sheet-sub">数据保存在你的私有仓库，与快捷指令实时互通</p>
+      </div>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="info-callout">
+        只需填入一个仅授权 <code>daily-checkin-data</code> 仓库 <strong>Contents: Read and write</strong> 权限的 Fine-grained Token。Token 仅保存在你当前设备的浏览器本地，不会上传到任何第三方服务器。
+        <div class="callout-link-row">
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">前往 GitHub 生成 Token ↗</a>
+        </div>
+      </div>
+
+      <div class="field-row-2">
+        <div class="field-group">
+          <label class="field-label" for="syncOwnerInput">GitHub 用户名</label>
+          <input id="syncOwnerInput" class="text-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="syncRepoInput">私有数据仓库</label>
+          <input id="syncRepoInput" class="text-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="syncTokenInput">GitHub Access Token</label>
+        <input id="syncTokenInput" class="text-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_...">
+      </div>
+
+      <div id="syncDiagText" class="field-hint"></div>
+
+      <div class="sheet-actions stack">
+        <button id="btnSaveSync" class="primary-btn full-btn" type="button">保存并立即同步</button>
+        <button id="btnDisconnectSync" class="secondary-btn full-btn" type="button" hidden>断开云同步（保留本地数据）</button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="backup-row">
+        <button id="btnExportData" class="secondary-btn" type="button">导出 JSON 备份</button>
+        <label class="secondary-btn file-btn">
+          导入 JSON
+          <input id="importFileInput" type="file" accept="application/json" hidden>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shortcuts & Scriptable Widget Sheet -->
+  <section id="shortcutsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shortcutsSheetTitle" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h3 id="shortcutsSheetTitle" class="sheet-title">iPhone 快捷指令 & 小组件</h3>
+        <p id="shortcutsHabitSub" class="sheet-sub">当前习惯：每日打卡</p>
+      </div>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="关闭">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" type="button" data-tab="shortcutTab">⚡ 快捷指令一键打卡</button>
+        <button class="tab-btn" type="button" data-tab="widgetTab">🧩 Scriptable 桌面组件</button>
+      </div>
+
+      <div id="shortcutTab" class="tab-panel active">
+        <ol class="guide-steps">
+          <li>打开 iPhone「快捷指令」App，点右上角 <strong>+</strong> 新建，命名为「每日打卡」。</li>
+          <li>添加操作：<strong>日期</strong>（默认「当前日期」）。</li>
+          <li>添加操作：<strong>格式化日期</strong> → 格式选 <code>自定</code> → 填入 <code>yyyy-MM-dd</code>。</li>
+          <li>添加操作：<strong>获取 URL 内容</strong>，填入下方地址（在末尾拼接「格式化后的日期」变量 + <code>.json</code>）：
+            <div class="copy-box">
+              <code id="shortcutUrlPreview"></code>
+              <button id="btnCopyShortcutUrl" class="copy-btn" type="button">复制前缀</button>
+            </div>
+          </li>
+          <li>展开「获取 URL 内容」选项：
+            <ul class="sub-list">
+              <li>方法：<code>PUT</code></li>
+              <li>标头（3 项）：<code>Authorization</code> 填 <code>Bearer 你的Token</code>；<code>Accept</code> 填 <code>application/vnd.github+json</code>；<code>X-GitHub-Api-Version</code> 填 <code>2022-11-28</code></li>
+              <li>请求体选 <code>JSON</code>，添加 2 个文本键：<code>message</code> 填 <code>checkin</code>，<code>content</code> 填 <code>e30=</code></li>
+            </ul>
+          </li>
+          <li>添加「如果」：若「URL 的内容」包含 <code>"commit"</code> → <strong>显示通知</strong>「✅ 今日打卡成功！」；否则若包含 <code>"sha"</code> → 显示「🎉 今天已经打过卡啦！」。</li>
+        </ol>
+        <p class="field-hint">提示：在快捷指令详情点分享 →「添加到主屏幕」，或长按桌面添加「快捷指令」小组件，即可桌面一点直接打卡！</p>
+      </div>
+
+      <div id="widgetTab" class="tab-panel" hidden>
+        <p class="guide-intro">在 App Store 免费安装 <strong>Scriptable</strong>，新建脚本粘贴下面代码，即可在 iPhone 桌面显示原生风格的连续天数与 10 周热力图小组件（支持小号 / 中号组件）。</p>
+        <label class="checkbox-row">
+          <input id="chkIncludeToken" type="checkbox">
+          <span>复制时自动填入我当前已保存的 GitHub Token</span>
+        </label>
+        <pre id="scriptablePreview" class="code-preview"></pre>
+        <button id="btnCopyScriptable" class="primary-btn full-btn" type="button">复制完整 Scriptable 小组件代码</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
