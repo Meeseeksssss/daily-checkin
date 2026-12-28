@@ -4,7 +4,8 @@
 const STORAGE_KEYS = {
   STATE: 'daily_checkin_state_v1',
   SYNC: 'daily_checkin_sync_v1',
-  THEME: 'daily_checkin_theme_v1'
+  THEME: 'daily_checkin_theme_v1',
+  UI_STYLE: 'daily_checkin_ui_style_v1'
 };
 
 const DEFAULT_SYNC_CONFIG = {
@@ -1258,13 +1259,31 @@ async function copyText(text, successMsg) {
   }
 }
 
-// ---------- Theme Management ----------
+// ---------- Theme & UI Style Management ----------
 
 function initTheme() {
   const saved = localStorage.getItem(STORAGE_KEYS.THEME);
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const theme = saved || (prefersDark ? 'dark' : 'light');
   applyTheme(theme, false);
+
+  const urlUi = new URLSearchParams(window.location.search).get('ui');
+  const savedStyle = localStorage.getItem(STORAGE_KEYS.UI_STYLE);
+  const style = (urlUi === 'classic' || urlUi === 'glass')
+    ? urlUi
+    : (savedStyle === 'classic' || savedStyle === 'glass' ? savedStyle : 'glass');
+  applyUiStyle(style, false);
+}
+
+function updateStatusBarColor() {
+  const theme = document.documentElement.getAttribute('data-theme') || 'light';
+  const ui = document.documentElement.getAttribute('data-ui') || 'glass';
+  const color = ui === 'glass'
+    ? (theme === 'dark' ? '#05070E' : '#EBF0F7')
+    : (theme === 'dark' ? '#0B0C10' : '#F2F2F7');
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    m.setAttribute('content', color);
+  });
 }
 
 function applyTheme(theme, persist = true) {
@@ -1272,6 +1291,16 @@ function applyTheme(theme, persist = true) {
   $('iconSun').hidden = theme === 'dark';
   $('iconMoon').hidden = theme !== 'dark';
   if (persist) localStorage.setItem(STORAGE_KEYS.THEME, theme);
+  updateStatusBarColor();
+}
+
+function applyUiStyle(style, persist = true) {
+  const normalized = style === 'classic' ? 'classic' : 'glass';
+  document.documentElement.setAttribute('data-ui', normalized);
+  $('optStyleGlass').classList.toggle('active', normalized === 'glass');
+  $('optStyleClassic').classList.toggle('active', normalized === 'classic');
+  if (persist) localStorage.setItem(STORAGE_KEYS.UI_STYLE, normalized);
+  updateStatusBarColor();
 }
 
 // ---------- Utility ----------
@@ -1320,6 +1349,21 @@ function bindEvents() {
   $('btnTheme').addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme') || 'light';
     applyTheme(current === 'dark' ? 'light' : 'dark', true);
+  });
+
+  $('btnUiStyle').addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-ui') || 'glass';
+    const next = current === 'glass' ? 'classic' : 'glass';
+    applyUiStyle(next, true);
+    showToast(next === 'glass' ? '🫧 已切换为 Apple Liquid Glass' : '⬜ 已切换为经典原版');
+  });
+
+  document.querySelectorAll('[data-ui-choice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const choice = btn.dataset.uiChoice;
+      applyUiStyle(choice, true);
+      showToast(choice === 'glass' ? '🫧 已切换为 Apple Liquid Glass' : '⬜ 已切换为经典原版');
+    });
   });
 
   // Habit create / edit
